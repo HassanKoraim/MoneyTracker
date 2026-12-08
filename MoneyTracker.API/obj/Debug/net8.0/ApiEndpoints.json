@@ -530,6 +530,16 @@
   },
   {
     "ContainingType": "MoneyTracker.API.Controllers.UserAPIController",
+    "Method": "RefreshToken",
+    "RelativePath": "api/UserController/RefreshToken",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "MoneyTracker.API.Controllers.UserAPIController",
     "Method": "Register",
     "RelativePath": "api/UserController/Register",
     "HttpMethod": "POST",

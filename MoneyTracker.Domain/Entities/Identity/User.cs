@@ -10,5 +10,6 @@ namespace MoneyTracker.Domain.Entities.Identity
         public string Country { get; set; }
         public DateTime BirthDate { get; set; }
         public RoleType Role { get; set; }
+        public List<RefreshToken>? RefreshTokens { get; set; }
     }
 }

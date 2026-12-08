@@ -9,5 +9,6 @@ namespace MoneyTracker.Application.RepositoryContracts
 {
     public interface IAuthRepository : IRepositoryContracts<User>
     {
+        Task<User> Update(User user);
     }
 }

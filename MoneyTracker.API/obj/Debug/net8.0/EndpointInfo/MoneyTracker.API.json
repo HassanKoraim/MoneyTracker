@@ -1206,6 +1206,18 @@
           }
         }
       }
+    },
+    "/api/UserController/RefreshToken": {
+      "get": {
+        "tags": [
+          "UserAPI"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
