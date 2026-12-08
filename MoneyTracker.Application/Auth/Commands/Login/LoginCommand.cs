@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace MoneyTracker.Application.Auth.Commands.Login
 {
-    public record LoginCommand(LoginUserDto loginDto) : IRequest<string>
+    public record LoginCommand(LoginUserDto loginDto) : IRequest<AuthUserResponseDTO>
     {
     }
 }

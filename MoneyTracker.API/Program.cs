@@ -82,7 +82,8 @@ builder.Services.AddAuthentication(x =>
          ValidateLifetime = true,
          IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(
              builder.Configuration.GetValue<string>("AppSettings:Token")!)),
-         ValidateIssuerSigningKey = true
+         ValidateIssuerSigningKey = true,
+         ClockSkew = TimeSpan.Zero
      };
 
  });

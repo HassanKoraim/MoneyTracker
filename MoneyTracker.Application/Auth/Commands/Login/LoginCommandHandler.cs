@@ -3,6 +3,8 @@ using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using MoneyTracker.Application.Auth.Commands.CreateToken;
+using MoneyTracker.Application.Auth.Commands.GenerateRefreshToken;
 using MoneyTracker.Application.DTOs.UserDTOs;
 using MoneyTracker.Application.RepositoryContracts;
 using MoneyTracker.Domain.Entities.Identity;
@@ -10,20 +12,23 @@ using System;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace MoneyTracker.Application.Auth.Commands.Login
 {
-    public class LoginCommandHandler : IRequestHandler<LoginCommand, string>
+    public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthUserResponseDTO>
     {
         private readonly IAuthRepository _userRepo;
         private readonly IConfiguration _config;
-        public LoginCommandHandler(IAuthRepository userRepo, IConfiguration config)
+        private readonly IMediator _mediator;
+        public LoginCommandHandler(IAuthRepository userRepo, IConfiguration config, IMediator mediator)
         {
             _userRepo = userRepo;
             _config = config;
+            _mediator = mediator;
         }
-        public async Task<string> Handle(LoginCommand request, CancellationToken cancellationToken)
+        public async Task<AuthUserResponseDTO> Handle(LoginCommand request, CancellationToken cancellationToken)
         {
             User? userFromDb = await _userRepo.Get(u => u.Email == request.loginDto.Email);
             if(userFromDb == null)
@@ -35,29 +40,30 @@ namespace MoneyTracker.Application.Auth.Commands.Login
             {
                 throw new ArgumentException("Password is in correct!");
             }
-            string token = CreateToken(userFromDb);
-            return token;
-        }
-        private string CreateToken(User user)
-        {
-            var Claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.Name, user.Email),
-                new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim(ClaimTypes.Role, user.Role.ToString())
-            };
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["AppSettings:Token"]!));
+            AuthUserResponseDTO authUser = new AuthUserResponseDTO();
 
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha512);
-            var tokenDescriptor = new JwtSecurityToken
-                (
-                    issuer: _config["AppSettings:Issuer"],
-                    audience: _config["AppSettings:Audience"],
-                    claims: Claims,
-                    expires: DateTime.UtcNow.AddDays(1),
-                    signingCredentials: creds
-                );
-            return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+            authUser.Token = await _mediator.Send(new CreateTokenCommand(userFromDb));
+            authUser.IsAuthenticated = true;
+            authUser.Email = request.loginDto.Email;
+            authUser.UserName = userFromDb.UserName;
+            authUser.Roles = new List<string> { userFromDb.Role.ToString() };
+            if (userFromDb.RefreshTokens.Any(t => t.IsActive))
+            {
+                var activeRefreshToken = userFromDb.RefreshTokens.FirstOrDefault(t => t.IsActive);
+                authUser.RefreshToken = activeRefreshToken.Token;
+                authUser.RefreshTokenExpiration = activeRefreshToken.ExpiresOn;
+            }
+            else
+            {
+                var refreshToken = await _mediator.Send( new GenerateRefreshTokenCommand());
+                authUser.RefreshToken = refreshToken.Token;
+                authUser.RefreshTokenExpiration = refreshToken.ExpiresOn;
+                userFromDb.RefreshTokens.Add(refreshToken);
+                await _userRepo.Update(userFromDb);
+            }
+            return authUser;
         }
+      
+       
     }
 }

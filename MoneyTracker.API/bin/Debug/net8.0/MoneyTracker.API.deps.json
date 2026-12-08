@@ -1032,6 +1032,7 @@
           "FluentValidation.DependencyInjectionExtensions": "8.2.2",
           "MediatR": "14.1.0",
           "MoneyTracker.Domain": "1.0.0",
+          "Newtonsoft.Json": "13.0.3",
           "System.IdentityModel.Tokens.Jwt": "8.19.2"
         },
         "runtime": {
